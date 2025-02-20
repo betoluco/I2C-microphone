@@ -33,19 +33,28 @@ project(rp_pico_audio_recorder C CXX ASM)
 # Initialise the Raspberry Pi Pico SDK
 pico_sdk_init()
 
+add_subdirectory(./no-OS-FatFS-SD-SDIO-SPI-RPi-Pico/src build)
+
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(rp_pico_audio_recorder rp_pico_audio_recorder.c )
+add_executable(rp_pico_audio_recorder rp_pico_audio_recorder.c hw_config.c)
+
+# Declare that we have a PIO program, hello.pio, which we want to be built into a C header
+# for use with our program
+pico_generate_pio_header(rp_pico_audio_recorder ${CMAKE_CURRENT_LIST_DIR}/i2s_microphone.pio)
 
 pico_set_program_name(rp_pico_audio_recorder "rp_pico_audio_recorder")
 pico_set_program_version(rp_pico_audio_recorder "0.1")
 
 # Modify the below lines to enable/disable output over UART/USB
-pico_enable_stdio_uart(rp_pico_audio_recorder 0)
-pico_enable_stdio_usb(rp_pico_audio_recorder 0)
+pico_enable_stdio_uart(rp_pico_audio_recorder 1)
+pico_enable_stdio_usb(rp_pico_audio_recorder 1)
 
 # Add the standard library to the build
 target_link_libraries(rp_pico_audio_recorder
+        hardware_pio
+        hardware_dma
+        no-OS-FatFS-SD-SDIO-SPI-RPi-Pico
         pico_stdlib)
 
 # Add the standard include files to the build

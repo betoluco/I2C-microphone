@@ -1,0 +1,46 @@
+; Reads an i2s microphone
+
+.program i2s_microphone
+.side_set 1                  ;SCK (serial clock) signal
+
+set pindirs, 1              side 1  ;WS (word select) signal
+
+; Takes 128 clock cycles to complete the loop 
+; 64 SCK cycles needed to obtain one data sample from the inmp441 mic
+.wrap_target 
+    set pins, 0             side 0      ; set pinst and set x take one SCK cycle
+    set x, 30               side 1       
+    left_loop:                          ; Loops 31 SCK cycles
+        in pins, 1          side 0
+        jmp x-- left_loop   side 1
+
+    set pins, 1             side 0
+    set x, 30               side 1
+    right_loop:
+        nop                 side 0
+        jmp x-- right_loop  side 1
+.wrap
+
+% c-sdk {
+static inline void i2s_microphone_program_init(PIO pio, uint sm, uint offset, uint SD, uint SCK, uint WS, uint push_bits, float clkdiv) {
+    pio_sm_config c = i2s_microphone_program_get_default_config(offset);
+
+    // Autopushin bits to RX FIFO
+    sm_config_set_in_shift(&c, false, true, push_bits);
+    sm_config_set_clkdiv(&c, clkdiv);
+    sm_config_set_in_pins(&c, SD);
+    sm_config_set_sideset_pin_base(&c, SCK);
+    sm_config_set_set_pins(&c, WS, 1);
+
+    pio_gpio_init(pio, SCK);
+    pio_gpio_init(pio, WS);
+    pio_sm_set_pindirs_with_mask(pio, sm, (1u << SCK) | (1u << WS) , (1u << SD) | (1u << SCK) | (1u << WS));
+
+    pio_sm_init(pio, sm, offset, &c);
+    pio_sm_set_enabled(pio, sm, false);
+    // Need to clear _input shift counter_, as well as FIFO, because there may be
+    // partial ISR contents left over from a previous run. sm_restart does this.
+    pio_sm_clear_fifos(pio, sm);
+    pio_sm_set_enabled(pio, sm, true);
+}
+%}
