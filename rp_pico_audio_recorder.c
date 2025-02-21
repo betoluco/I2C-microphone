@@ -2,17 +2,19 @@
 #include "pico/stdlib.h"
 #include "hardware/pio.h"
 #include "hardware/dma.h"
-
-#include "hw_config.h"
+#include "hardware/rtc.h"
 #include "f_util.h"
 #include "ff.h"
 
+#include "hw_config.h"
 #include "i2s_microphone.pio.h"
+#include "set_rtc.h"
 
 // For pin configuration of the sd card reader module see hw_config.c
-#define I2S_SD_PIN 10            // Serial data (SD)
-#define I2S_SCK_PIN 11           // Serial clock / bit clock, (SCK) / (BCLK)
-#define I2S_WS_PIN 12            // Word select/ left rigth clock, (WS) / (LRCLK)
+#define I2S_SD_PIN 10            // I2S serial data (SD)
+#define I2S_SCK_PIN 11           // I2S serial clock / bit clock, (SCK) / (BCLK)
+#define I2S_WS_PIN 12            // I2S word select/ left rigth clock, (WS) / (LRCLK)
+
 
 #define DMA_CHANNEL_TRANSFER_SIZE DMA_SIZE_16 // The value has to be consistent with the BIT_DEPTH
 #define BIT_DEPTH 16
@@ -28,6 +30,8 @@ volatile bool buffer_A_full = false;
 uint16_t buffer_B[BUFFER_SIZE];     // The data type has to be consistent with the BIT_DEPTH
 int dma_channel_B;
 volatile bool buffer_B_full = false;
+
+volatile bool make_new_file = true;    // Flags the close of the current file and the opening of a new one
 
 void dma_irq_handler(){
     if (dma_channel_get_irq0_status(dma_channel_A)){
@@ -90,10 +94,12 @@ void setup_dma_double_buffer(PIO pio, uint state_machine) {
     irq_set_enabled(DMA_IRQ_0, true);
 }
 
-int main()
-{
-    sleep_ms(10000);
+static void alarm_callback(void){make_new_file = true;}
+
+int main() {
     stdio_init_all();
+    set_rtc();
+    
     PIO pio;
     uint state_machine;
     uint offset; 
@@ -101,51 +107,54 @@ int main()
     // The i2s_microphone state machine program takes 128 clock cycles to complete.
     // 128 cylcles 44100 times each second
     float clkdiv = (RP_PICO_CLOCK_SPEED_MHZ  * 1000 * 1000) / (SAMPLE_RATE * 128);
-
+    
     FATFS fs;
     FRESULT fr = f_mount(&fs, "", 1);
     if (FR_OK != fr) {
         panic("f_mount error: %s (%d)\n", FRESULT_str(fr), fr);
     }
-
-    FIL fil;
-    const char* const filename = "recording.bin";
-    fr = f_open(&fil, filename, FA_OPEN_APPEND | FA_WRITE);
-    if (FR_OK != fr && FR_EXIST != fr) {
-        panic("f_open(%s) error: %s\n", filename, FRESULT_str(fr), fr);
-    }
-
+    
+    
+    // Set an alarm
+    datetime_t alarm ={.year = -1, .month = -1, .day = -1, .dotw = -1, .hour = -1, .min = -1, .sec = 00};
+    rtc_set_alarm(&alarm, &alarm_callback);
+    
     bool success = pio_claim_free_sm_and_add_program( &i2s_microphone_program, &pio, &state_machine, &offset);
     hard_assert(success);
-
+    
     setup_dma_double_buffer(pio, state_machine);
-
+    
     // Running the PIO program
     i2s_microphone_program_init(pio, state_machine, offset, I2S_SD_PIN, I2S_SCK_PIN, I2S_SCK_PIN, BIT_DEPTH, clkdiv);
-
+    
     uint btw = BUFFER_SIZE * (BIT_DEPTH / 8);  // number of bytes to write
     uint bw ;
+    char filename[32];
+    FIL fil;
     
-    // while (true) {
-        
-    //     if (buffer_A_full) {
-    //         printf("\n \n  buffer A full \n \n ");
-    //         for (int i = 0; i < BUFFER_SIZE; i+=100 ){
-    //             printf("%d \n", buffer_A[i] );
-    //         }
-    //     }
+    while (true){
+        printf("Inside loop \n");
+        if (make_new_file){
+            if (sizeof(filename) > 0) {
+                printf("FILE CLOSE");
+                fr = f_close(&fil);
+                if (FR_OK != fr) {
+                    printf("f_close error: %s (%d)\n", FRESULT_str(fr), fr);
+                }
+            }
+            datetime_t t = {0};
+            rtc_get_datetime(&t);
+            printf("%d%d%dT%d%d%d.bin", t.year, t.month, t.day, t.hour, t.min, t.sec);
+            // sprintf(filename, "%d%d%dT%d%d%d.bin", t.year, t.month, t.day, t.hour, t.min, t.sec);
+            // printf("%s", filename);
+            filename = "test.bin";
+            fr = f_open(&fil, filename, FA_OPEN_APPEND | FA_WRITE);
+            if (FR_OK != fr && FR_EXIST != fr) {
+                panic("f_open(%s) error: %s\n", filename, FRESULT_str(fr), fr);
+            }
+            make_new_file = false;
+        }
 
-    //     if (buffer_B_full) {
-    //         printf("\n \n buffer B full \n \n");
-    //         for (int i = 0; i < BUFFER_SIZE; i+=100 ){
-    //             printf("%d \n", buffer_B[i] );
-    //         }
-    //     }
-    // }
-
-    int i = 0;
-    printf("Starting to write");
-    while (i < 100 ){
         if (buffer_A_full) {
             fr = f_write(&fil, buffer_A, btw, &bw);
             printf("Write buffer A\n");
@@ -162,14 +171,6 @@ int main()
                 panic("f_write(%s) error: %s\n", filename, FRESULT_str(fr), fr);
             }
             buffer_B_full = false;
-            i++;
         }
-    }
-    
-    // Close the file
-    printf("FILE CLOSE");
-    fr = f_close(&fil);
-    if (FR_OK != fr) {
-        printf("f_close error: %s (%d)\n", FRESULT_str(fr), fr);
     }
 }

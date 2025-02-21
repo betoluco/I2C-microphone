@@ -37,7 +37,7 @@ add_subdirectory(./no-OS-FatFS-SD-SDIO-SPI-RPi-Pico/src build)
 
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(rp_pico_audio_recorder rp_pico_audio_recorder.c hw_config.c)
+add_executable(rp_pico_audio_recorder rp_pico_audio_recorder.c hw_config.c set_rtc.c)
 
 # Declare that we have a PIO program, hello.pio, which we want to be built into a C header
 # for use with our program
@@ -54,6 +54,8 @@ pico_enable_stdio_usb(rp_pico_audio_recorder 1)
 target_link_libraries(rp_pico_audio_recorder
         hardware_pio
         hardware_dma
+        hardware_rtc
+        hardware_i2c
         no-OS-FatFS-SD-SDIO-SPI-RPi-Pico
         pico_stdlib)
 
