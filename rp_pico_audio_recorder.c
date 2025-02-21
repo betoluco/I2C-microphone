@@ -9,9 +9,10 @@
 
 #include "i2s_microphone.pio.h"
 
-#define SD 10            // Serial data (SD)
-#define SCK 11           // Serial clock / bit clock, (SCK) / (BCLK)
-#define WS 12            // Word select/ left rigth clock, (WS) / (LRCLK)
+// For pin configuration of the sd card reader module see hw_config.c
+#define I2S_SD_PIN 10            // Serial data (SD)
+#define I2S_SCK_PIN 11           // Serial clock / bit clock, (SCK) / (BCLK)
+#define I2S_WS_PIN 12            // Word select/ left rigth clock, (WS) / (LRCLK)
 
 #define DMA_CHANNEL_TRANSFER_SIZE DMA_SIZE_16 // The value has to be consistent with the BIT_DEPTH
 #define BIT_DEPTH 16
@@ -120,7 +121,7 @@ int main()
     setup_dma_double_buffer(pio, state_machine);
 
     // Running the PIO program
-    i2s_microphone_program_init(pio, state_machine, offset, SD, SCK, WS, BIT_DEPTH, clkdiv);
+    i2s_microphone_program_init(pio, state_machine, offset, I2S_SD_PIN, I2S_SCK_PIN, I2S_SCK_PIN, BIT_DEPTH, clkdiv);
 
     uint btw = BUFFER_SIZE * (BIT_DEPTH / 8);  // number of bytes to write
     uint bw ;
