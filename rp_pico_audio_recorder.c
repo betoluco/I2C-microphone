@@ -125,7 +125,7 @@ int main() {
     setup_dma_double_buffer(pio, state_machine);
     
     // Running the PIO program
-    i2s_microphone_program_init(pio, state_machine, offset, I2S_SD_PIN, I2S_SCK_PIN, I2S_SCK_PIN, BIT_DEPTH, clkdiv);
+    i2s_microphone_program_init(pio, state_machine, offset, I2S_SD_PIN, I2S_SCK_PIN, I2S_WS_PIN, BIT_DEPTH, clkdiv);
     
     uint btw = BUFFER_SIZE * (BIT_DEPTH / 8);  // number of bytes to write
     uint bw ;
@@ -134,6 +134,22 @@ int main() {
     
     while (true){
         printf("Inside loop \n");
+
+        // This code prints sample of the microphone to test if it is working 
+        // if (buffer_A_full) {
+        //     printf("\n \n  buffer A full \n \n ");
+        //     for (int i = 0; i < BUFFER_SIZE; i+=100 ){
+        //         printf("%d \n", buffer_A[i] );
+        //     }
+        // }
+
+        // if (buffer_B_full) {
+        //     printf("\n \n buffer B full \n \n");
+        //     for (int i = 0; i < BUFFER_SIZE; i+=100 ){
+        //         printf("%d \n", buffer_B[i] );
+        //     }
+        // }
+  
         if (make_new_file){
             if (sizeof(filename) > 0) {
                 printf("FILE CLOSE");
