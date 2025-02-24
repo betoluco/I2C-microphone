@@ -158,6 +158,7 @@ int main() {
             datetime_t t = {0};
             rtc_get_datetime(&t);
             sprintf(filename, "%d%02d%02dT%02d%02d%02d.bin", t.year, t.month, t.day, t.hour, t.min, t.sec);
+            printf("file name %s \n", filename);
             fr = f_open(&fil, filename, FA_OPEN_APPEND | FA_WRITE);
             if (FR_OK != fr && FR_EXIST != fr) {
                 panic("f_open(%s) error: %s\n", filename, FRESULT_str(fr), fr);
@@ -167,7 +168,6 @@ int main() {
 
         if (buffer_A_full) {
             fr = f_write(&fil, buffer_A, btw, &bw);
-            printf("Write buffer A\n");
             if (FR_OK != fr) {
                 panic("f_write(%s) error: %s\n", filename, FRESULT_str(fr), fr);
             }
@@ -176,7 +176,6 @@ int main() {
     
         if (buffer_B_full) {
             fr = f_write(&fil, buffer_B, btw, &bw);
-            printf("Write buffer b\n");
             if (FR_OK != fr) {
                 panic("f_write(%s) error: %s\n", filename, FRESULT_str(fr), fr);
             }
