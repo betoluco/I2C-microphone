@@ -129,12 +129,10 @@ int main() {
     
     uint btw = BUFFER_SIZE * (BIT_DEPTH / 8);  // number of bytes to write
     uint bw ;
-    char filename[32];
+    char filename[32] = "";
     FIL fil;
     
     while (true){
-        printf("Inside loop \n");
-
         // This code prints sample of the microphone to test if it is working 
         // if (buffer_A_full) {
         //     printf("\n \n  buffer A full \n \n ");
@@ -151,8 +149,7 @@ int main() {
         // }
   
         if (make_new_file){
-            if (sizeof(filename) > 0) {
-                printf("FILE CLOSE");
+            if (strlen(filename) != 0) {
                 fr = f_close(&fil);
                 if (FR_OK != fr) {
                     printf("f_close error: %s (%d)\n", FRESULT_str(fr), fr);
@@ -160,10 +157,7 @@ int main() {
             }
             datetime_t t = {0};
             rtc_get_datetime(&t);
-            printf("%d%d%dT%d%d%d.bin", t.year, t.month, t.day, t.hour, t.min, t.sec);
-            // sprintf(filename, "%d%d%dT%d%d%d.bin", t.year, t.month, t.day, t.hour, t.min, t.sec);
-            // printf("%s", filename);
-            filename = "test.bin";
+            sprintf(filename, "%d%02d%02dT%02d%02d%02d.bin", t.year, t.month, t.day, t.hour, t.min, t.sec);
             fr = f_open(&fil, filename, FA_OPEN_APPEND | FA_WRITE);
             if (FR_OK != fr && FR_EXIST != fr) {
                 panic("f_open(%s) error: %s\n", filename, FRESULT_str(fr), fr);
