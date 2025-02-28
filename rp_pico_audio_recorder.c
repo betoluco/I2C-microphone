@@ -102,6 +102,8 @@ static void alarm_callback(void){make_new_file = true;}
 
 int main() {
     stdio_init_all();
+    sleep_ms(1000 *300); //wait for 5 minutes
+    
     set_rtc();
     adc_init();
     adc_gpio_init(PICO_VSYS_PIN);
@@ -121,7 +123,6 @@ int main() {
     if (FR_OK != fr) {
         panic("f_mount error: %s (%d)\n", FRESULT_str(fr), fr);
     }
-    
     // Set an alarm
     datetime_t alarm ={.year = -1, .month = -1, .day = -1, .dotw = -1, .hour = -1, .min = -1, .sec = 00};
     rtc_set_alarm(&alarm, &alarm_callback);
@@ -130,7 +131,6 @@ int main() {
     hard_assert(success);
     
     setup_dma_double_buffer(pio, state_machine);
-    
     // Running the PIO program
     i2s_microphone_program_init(pio, state_machine, offset, I2S_SD_PIN, I2S_SCK_PIN, I2S_WS_PIN, BIT_DEPTH, clkdiv);
     
@@ -140,21 +140,6 @@ int main() {
     FIL fil;
     
     while (true){
-        // This code prints sample of the microphone to test if it is working 
-        // if (buffer_A_full) {
-        //     printf("\n \n  buffer A full \n \n ");
-        //     for (int i = 0; i < BUFFER_SIZE; i+=100 ){
-        //         printf("%d \n", buffer_A[i] );
-        //     }
-        // }
-
-        // if (buffer_B_full) {
-        //     printf("\n \n buffer B full \n \n");
-        //     for (int i = 0; i < BUFFER_SIZE; i+=100 ){
-        //         printf("%d \n", buffer_B[i] );
-        //     }
-        // }
-  
         if (make_new_file){
             if (strlen(filename) != 0) {
                 fr = f_close(&fil);
@@ -164,7 +149,7 @@ int main() {
                 // The file needs to be closed before dormant
                 if (adc_read() * conversion_factor < 3.3){
                     sleep_run_from_xosc();
-                    sleep_goto_dormant_until_edge_high(GPIO_WAKE_UP);
+                    sleep_goto_dormant_until_edge_high(GPIO_NO_USE);
                 }
             }
             datetime_t t = {0};
