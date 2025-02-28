@@ -3,12 +3,16 @@
 #include "hardware/pio.h"
 #include "hardware/dma.h"
 #include "hardware/rtc.h"
+#include "hardware/adc.h"
+#include "pico/sleep.h"
 #include "f_util.h"
 #include "ff.h"
 
 #include "hw_config.h"
 #include "i2s_microphone.pio.h"
 #include "set_rtc.h"
+
+#define GPIO_WAKE_UP 26
 
 // For pin configuration of the sd card reader module see hw_config.c
 #define I2S_SD_PIN 10            // I2S serial data (SD)
@@ -99,6 +103,10 @@ static void alarm_callback(void){make_new_file = true;}
 int main() {
     stdio_init_all();
     set_rtc();
+    adc_init();
+    adc_gpio_init(PICO_VSYS_PIN);
+    adc_select_input(PICO_VSYS_PIN - GPIO_WAKE_UP);
+    const float conversion_factor = 3.3f / (1 << 12) * 3;
     
     PIO pio;
     uint state_machine;
@@ -113,7 +121,6 @@ int main() {
     if (FR_OK != fr) {
         panic("f_mount error: %s (%d)\n", FRESULT_str(fr), fr);
     }
-    
     
     // Set an alarm
     datetime_t alarm ={.year = -1, .month = -1, .day = -1, .dotw = -1, .hour = -1, .min = -1, .sec = 00};
@@ -154,11 +161,16 @@ int main() {
                 if (FR_OK != fr) {
                     printf("f_close error: %s (%d)\n", FRESULT_str(fr), fr);
                 }
+                // The file needs to be closed before dormant
+                if (adc_read() * conversion_factor < 3.2){
+                    sleep_run_from_xosc();
+                    sleep_goto_dormant_until_edge_high(GPIO_WAKE_UP);
+                }
             }
             datetime_t t = {0};
             rtc_get_datetime(&t);
             sprintf(filename, "%d%02d%02dT%02d%02d%02d.bin", t.year, t.month, t.day, t.hour, t.min, t.sec);
-            printf("file name %s \n", filename);
+            printf("%s \n", filename);
             fr = f_open(&fil, filename, FA_OPEN_APPEND | FA_WRITE);
             if (FR_OK != fr && FR_EXIST != fr) {
                 panic("f_open(%s) error: %s\n", filename, FRESULT_str(fr), fr);

@@ -24,9 +24,13 @@ if (EXISTS ${picoVscode})
 endif()
 # ====================================================================================
 set(PICO_BOARD pico CACHE STRING "Board type")
+set(PICO_EXTRAS_PATH ${CMAKE_CURRENT_LIST_DIR}/pico-extras)
 
 # Pull in Raspberry Pi Pico SDK (must be before project)
 include(pico_sdk_import.cmake)
+
+# We also need PICO EXTRAS
+include(${PICO_EXTRAS_PATH}/external/pico_extras_import.cmake)
 
 project(rp_pico_audio_recorder C CXX ASM)
 
@@ -56,6 +60,8 @@ target_link_libraries(rp_pico_audio_recorder
         hardware_dma
         hardware_rtc
         hardware_i2c
+        hardware_adc
+        hardware_sleep
         no-OS-FatFS-SD-SDIO-SPI-RPi-Pico
         pico_stdlib)
 
