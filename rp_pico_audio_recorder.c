@@ -162,7 +162,7 @@ int main() {
                     printf("f_close error: %s (%d)\n", FRESULT_str(fr), fr);
                 }
                 // The file needs to be closed before dormant
-                if (adc_read() * conversion_factor < 3.2){
+                if (adc_read() * conversion_factor < 3.3){
                     sleep_run_from_xosc();
                     sleep_goto_dormant_until_edge_high(GPIO_WAKE_UP);
                 }
