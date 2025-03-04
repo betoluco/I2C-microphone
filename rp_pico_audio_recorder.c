@@ -12,7 +12,7 @@
 #include "i2s_microphone.pio.h"
 #include "set_rtc.h"
 
-#define GPIO_WAKE_UP 26
+#define PICO_FIRST_ADC_PIN 26
 
 // For pin configuration of the sd card reader module see hw_config.c
 #define I2S_SD_PIN 10            // I2S serial data (SD)
@@ -107,7 +107,7 @@ int main() {
     set_rtc();
     adc_init();
     adc_gpio_init(PICO_VSYS_PIN);
-    adc_select_input(PICO_VSYS_PIN - GPIO_WAKE_UP);
+    adc_select_input(PICO_VSYS_PIN - PICO_FIRST_ADC_PIN);
     const float conversion_factor = 3.3f / (1 << 12) * 3;
     
     PIO pio;
@@ -149,7 +149,7 @@ int main() {
                 // The file needs to be closed before dormant
                 if (adc_read() * conversion_factor < 3.3){
                     sleep_run_from_xosc();
-                    sleep_goto_dormant_until_edge_high(GPIO_NO_USE);
+                    sleep_goto_dormant_until_edge_high(PICO_FIRST_ADC_PIN);
                 }
             }
             datetime_t t = {0};
