@@ -62,6 +62,7 @@ target_link_libraries(rp_pico_audio_recorder
         hardware_i2c
         hardware_adc
         hardware_sleep
+        hardware_irq
         no-OS-FatFS-SD-SDIO-SPI-RPi-Pico
         pico_stdlib)
 

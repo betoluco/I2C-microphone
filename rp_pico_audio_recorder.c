@@ -4,6 +4,7 @@
 #include "hardware/dma.h"
 #include "hardware/rtc.h"
 #include "hardware/adc.h"
+#include "hardware/irq.h"
 #include "pico/sleep.h"
 #include "f_util.h"
 #include "ff.h"
@@ -22,8 +23,8 @@
 
 #define DMA_CHANNEL_TRANSFER_SIZE DMA_SIZE_16 // The value has to be consistent with the BIT_DEPTH
 #define BIT_DEPTH 16
-#define SAMPLE_RATE 16000
-#define BUFFER_SIZE 16000
+#define SAMPLE_RATE 32000
+#define BUFFER_SIZE 48000
 
 #define RP_PICO_CLOCK_SPEED_MHZ 125
 
