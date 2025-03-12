@@ -9,10 +9,16 @@ set pindirs, 1              side 1  ;WS (word select) signal
 ; 64 SCK cycles needed to obtain one data sample from the inmp441 mic
 .wrap_target 
     set pins, 0             side 0      ; set pinst and set x take one SCK cycle
-    set x, 30               side 1       
-    left_loop:                          ; Loops 31 SCK cycles
+    set x, 15               side 1       
+    data_loop:                          ; Loops 16 SCK cycles receiving data
         in pins, 1          side 0
-        jmp x-- left_loop   side 1
+        jmp x-- data_loop   side 1
+
+    nop                     side 0 
+    set x, 13               side 1
+    rest_loop:                          ; Loop the missing cycles to complet the 32 cycles
+        nop                 side 0
+        jmp x-- rest_loop   side 1
 
     set pins, 1             side 0
     set x, 30               side 1
