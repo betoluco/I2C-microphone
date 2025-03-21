@@ -13,12 +13,12 @@
 #include "i2s_microphone.pio.h"
 #include "set_rtc.h"
 
-#define PICO_FIRST_ADC_PIN 26
+#define BATTERY_ADC3 3
 
 // For pin configuration of the sd card reader module see hw_config.c
-#define I2S_SD_PIN 10            // I2S serial data (SD)
-#define I2S_SCK_PIN 11           // I2S serial clock / bit clock, (SCK) / (BCLK)
-#define I2S_WS_PIN 12            // I2S word select/ left rigth clock, (WS) / (LRCLK)
+#define I2S_SD_PIN 22            // I2S serial data (SD)
+#define I2S_SCK_PIN 26           // I2S serial clock / bit clock, (SCK) / (BCLK)
+#define I2S_WS_PIN 27            // I2S word select/ left rigth clock, (WS) / (LRCLK)
 
 
 #define DMA_CHANNEL_TRANSFER_SIZE DMA_SIZE_16 // The value has to be consistent with the BIT_DEPTH
@@ -108,7 +108,7 @@ int main() {
     set_rtc();
     adc_init();
     adc_gpio_init(PICO_VSYS_PIN);
-    adc_select_input(PICO_VSYS_PIN - PICO_FIRST_ADC_PIN);
+    adc_select_input(BATTERY_ADC3);
     const float conversion_factor = 3.3f / (1 << 12) * 3;
     
     PIO pio;
@@ -150,7 +150,7 @@ int main() {
                 // The file needs to be closed before dormant
                 if (adc_read() * conversion_factor < 3.3){
                     sleep_run_from_xosc();
-                    sleep_goto_dormant_until_edge_high(PICO_FIRST_ADC_PIN);
+                    sleep_goto_dormant_until_edge_high(PICO_DEFAULT_LED_PIN);
                 }
             }
             datetime_t t = {0};
