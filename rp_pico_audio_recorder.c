@@ -99,7 +99,13 @@ void setup_dma_double_buffer(PIO pio, uint state_machine) {
     irq_set_enabled(DMA_IRQ_0, true);
 }
 
-static void alarm_callback(void){make_new_file = true;}
+static void alarm_callback(void){
+    make_new_file = true;
+    datetime_t alarm ={0};
+    rtc_get_datetime(&alarm);
+    alarm.min += 5;
+    rtc_set_alarm(&alarm, &alarm_callback);
+}
 
 int main() {
     stdio_init_all();
@@ -125,7 +131,9 @@ int main() {
         panic("f_mount error: %s (%d)\n", FRESULT_str(fr), fr);
     }
     // Set an alarm
-    datetime_t alarm ={.year = -1, .month = -1, .day = -1, .dotw = -1, .hour = -1, .min = -1, .sec = 00};
+    datetime_t alarm ={0};
+    rtc_get_datetime(&alarm);
+    alarm.min += 5;
     rtc_set_alarm(&alarm, &alarm_callback);
     
     bool success = pio_claim_free_sm_and_add_program( &i2s_microphone_program, &pio, &state_machine, &offset);
