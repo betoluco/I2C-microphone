@@ -166,24 +166,26 @@ int main() {
             sprintf(filename, "%d%02d%02dT%02d%02d%02d.bin", t.year, t.month, t.day, t.hour, t.min, t.sec);
             printf("%s \n", filename);
             fr = f_open(&fil, filename, FA_OPEN_APPEND | FA_WRITE);
-            if (FR_OK != fr && FR_EXIST != fr) {
-                panic("f_open(%s) error: %s\n", filename, FRESULT_str(fr), fr);
-            }
             make_new_file = false;
+            if (FR_OK != fr && FR_EXIST != fr) {
+                make_new_file = true;
+                printf("f_open (%s) error: %s (%d)\n", filename, FRESULT_str(fr), fr);
+            }
         }
 
-        if (buffer_A_full) {
+        if (buffer_A_full && !make_new_file) {
             fr = f_write(&fil, buffer_A, btw, &bw);
             if (FR_OK != fr) {
-                panic("f_write(%s) error: %s\n", filename, FRESULT_str(fr), fr);
+                printf("f_write(%s) error: %s (%d)\n", filename, FRESULT_str(fr), fr);
+                make_new_file = true;
             }
             buffer_A_full = false;
         }
     
-        if (buffer_B_full) {
+        if (buffer_B_full && !make_new_file) {
             fr = f_write(&fil, buffer_B, btw, &bw);
             if (FR_OK != fr) {
-                panic("f_write(%s) error: %s\n", filename, FRESULT_str(fr), fr);
+                make_new_file = true;
             }
             buffer_B_full = false;
         }
